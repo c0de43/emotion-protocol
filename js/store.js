@@ -1,8 +1,10 @@
-// High-level data access for entries, writing sessions, settings, and backups.
+// Preferences only — stored in localStorage.
+// Check-ins and summaries are never saved anywhere.
 
-import * as db from './db.js';
 import { STARTER_REPLACEMENTS, REPLACEMENT_CATEGORIES } from './content.js';
-import { uid, nowISO } from './util.js';
+import { uid } from './util.js';
+
+const SETTINGS_KEY = 'ep_settings_v1';
 
 export function defaultSettings() {
   const replacementList = {};
@@ -14,135 +16,61 @@ export function defaultSettings() {
     replacementList,
     customBody: [],
     customSensations: [],
-    lastExportAt: null,
   };
 }
 
-function mergeSettings(fallback, saved) {
+function cleanList(value, max = 40) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(
+    value
+      .filter((item) => typeof item === 'string' && item.trim())
+      .map((item) => item.trim())
+      .slice(0, max)
+  )];
+}
+
+function normalize(saved) {
+  const fallback = defaultSettings();
   if (!saved || typeof saved !== 'object') return fallback;
+
   const replacementList = {};
   for (const cat of REPLACEMENT_CATEGORIES) {
     const items = saved.replacementList?.[cat.id];
     replacementList[cat.id] = Array.isArray(items)
       ? items
-        .filter((it) => it && typeof it.label === 'string' && it.label.trim())
-        .map((it) => ({
-          id: typeof it.id === 'string' && it.id ? it.id : uid(),
-          label: it.label.trim(),
+        .filter((item) => item && typeof item.label === 'string' && item.label.trim())
+        .map((item) => ({
+          id: typeof item.id === 'string' && item.id ? item.id : uid(),
+          label: item.label.trim(),
         }))
       : fallback.replacementList[cat.id];
   }
+
   return {
     reminders: {
       ...fallback.reminders,
       ...(saved.reminders && typeof saved.reminders === 'object' ? saved.reminders : {}),
     },
     replacementList,
-    customBody: Array.isArray(saved.customBody)
-      ? [...new Set(saved.customBody.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))]
-      : [],
-    customSensations: Array.isArray(saved.customSensations)
-      ? [...new Set(saved.customSensations.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))]
-      : [],
-    lastExportAt: typeof saved.lastExportAt === 'string' ? saved.lastExportAt : null,
+    customBody: cleanList(saved.customBody),
+    customSensations: cleanList(saved.customSensations),
   };
 }
 
-export async function getSettings() {
-  const record = await db.get('meta', 'settings');
-  return mergeSettings(defaultSettings(), record?.value);
-}
-
-export async function saveSettings(settings) {
-  await db.put('meta', { key: 'settings', value: settings });
-}
-
-export async function getEntries() {
-  const all = await db.getAll('entries');
-  return all
-    .filter((entry) => entry && typeof entry.id === 'string')
-    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-}
-
-export function getEntry(id) {
-  return db.get('entries', id);
-}
-
-export async function saveEntry(entry) {
-  await db.put('entries', entry);
-}
-
-export async function deleteEntry(id) {
-  await db.del('entries', id);
-}
-
-export async function getWritingSessions() {
-  const all = await db.getAll('writing');
-  return all
-    .filter((session) => session && typeof session.id === 'string')
-    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-}
-
-export async function saveWritingSession(session) {
-  await db.put('writing', session);
-}
-
-export async function deleteWritingSession(id) {
-  await db.del('writing', id);
-}
-
-export async function getWeeklyChecks() {
-  const record = await db.get('meta', 'weeklyChecks');
-  return record?.value && typeof record.value === 'object' ? record.value : {};
-}
-
-export async function setSaidAloud(key, value) {
-  const checks = await getWeeklyChecks();
-  checks[key] = { saidAloud: Boolean(value), updatedAt: nowISO() };
-  await db.put('meta', { key: 'weeklyChecks', value: checks });
-}
-
-export async function exportAll() {
-  const [entries, writing, settings, weeklyChecks] = await Promise.all([
-    getEntries(),
-    getWritingSessions(),
-    getSettings(),
-    getWeeklyChecks(),
-  ]);
-  return {
-    app: 'emotion-protocol',
-    version: 1,
-    exportedAt: nowISO(),
-    entries,
-    writing,
-    settings,
-    weeklyChecks,
-  };
-}
-
-export async function importAll(data) {
-  if (!data || typeof data !== 'object' || data.app !== 'emotion-protocol' || !Array.isArray(data.entries)) {
-    throw new Error('That file is not an Emotion Protocol backup.');
+export function getSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return normalize(raw ? JSON.parse(raw) : null);
+  } catch {
+    return defaultSettings();
   }
-  const entries = data.entries.filter((entry) => entry && typeof entry.id === 'string' && typeof entry.createdAt === 'string');
-  const writing = Array.isArray(data.writing)
-    ? data.writing
-      .filter((session) => session && typeof session.id === 'string' && typeof session.text === 'string' && typeof session.dateKey === 'string')
-      .map((session) => ({ ...session, createdAt: typeof session.createdAt === 'string' ? session.createdAt : nowISO() }))
-    : [];
-  const settings = mergeSettings(defaultSettings(), data.settings);
-  const weeklyChecks = data.weeklyChecks && typeof data.weeklyChecks === 'object' && !Array.isArray(data.weeklyChecks)
-    ? data.weeklyChecks
-    : {};
-
-  await db.clearAll();
-  await db.bulkPut('entries', entries);
-  await db.bulkPut('writing', writing);
-  await db.put('meta', { key: 'settings', value: settings });
-  await db.put('meta', { key: 'weeklyChecks', value: weeklyChecks });
-  return { entries: entries.length, writing: writing.length };
 }
 
-export async function eraseAll() {
-  await db.clearAll();
+export function saveSettings(settings) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    return true;
+  } catch {
+    return false;
+  }
 }

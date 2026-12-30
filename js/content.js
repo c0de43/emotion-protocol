@@ -62,6 +62,3 @@ export const STARTER_REPLACEMENTS = {
   contact: ['Message someone you trust', 'Call a real person'],
   realWork: ['Five minutes on one defined task', 'Do the next concrete step'],
 };
-
-export const SAFETY_NOTE =
-  'If what surfaces is overwhelming or traumatic, stop and work through it with a therapist rather than alone.';

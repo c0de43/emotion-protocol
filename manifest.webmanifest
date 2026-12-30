@@ -1,7 +1,7 @@
 {
   "name": "Emotion Protocol",
   "short_name": "Protocol",
-  "description": "A private, local-first daily loop for noticing and being with your emotions.",
+  "description": "A five-step loop for noticing and being with your emotions. Check-ins are never saved.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

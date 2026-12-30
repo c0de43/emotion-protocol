@@ -1,7 +1,5 @@
 import { renderHome } from './js/views/home.js';
 import { renderCheckin } from './js/views/checkin.js';
-import { renderHistory, renderEntry } from './js/views/history.js';
-import { renderWeekly } from './js/views/weekly.js';
 import { renderSettings } from './js/views/settings.js';
 import { esc } from './js/util.js';
 import { registerServiceWorker } from './js/pwa.js';
@@ -33,7 +31,6 @@ async function router() {
   const parts = parseHash();
   const root = parts[0] || 'home';
   let focused = false;
-  let activeTab = root;
   let viewPromise;
 
   try {
@@ -45,20 +42,7 @@ async function router() {
         focused = true;
         viewPromise = renderCheckin(main, parts[1] || 'urge');
         break;
-      case 'history':
-        activeTab = 'history';
-        viewPromise = renderHistory(main);
-        break;
-      case 'entry':
-        activeTab = 'history';
-        viewPromise = renderEntry(main, parts[1] || '');
-        break;
-      case 'weekly':
-        activeTab = 'weekly';
-        viewPromise = renderWeekly(main);
-        break;
       case 'settings':
-        activeTab = 'settings';
         viewPromise = renderSettings(main);
         break;
       default:
@@ -84,6 +68,7 @@ async function router() {
 
   document.body.classList.toggle('is-focused', focused);
   tabbar.hidden = focused;
+  const activeTab = root === 'settings' ? 'settings' : 'home';
   tabbar.querySelectorAll('a').forEach((link) => {
     const on = link.dataset.tab === activeTab;
     link.classList.toggle('is-active', on);

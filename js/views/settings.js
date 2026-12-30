@@ -1,6 +1,6 @@
-import { REPLACEMENT_CATEGORIES, SAFETY_NOTE } from '../content.js';
-import { getSettings, saveSettings, exportAll, importAll, eraseAll } from '../store.js';
-import { esc, uid, nowISO, downloadFile, toast, fmtDateTime } from '../util.js';
+import { REPLACEMENT_CATEGORIES } from '../content.js';
+import { getSettings, saveSettings } from '../store.js';
+import { esc, uid, downloadFile, toast } from '../util.js';
 
 function icsDateTime(hhmm, base = new Date()) {
   const [h, m] = String(hhmm || '08:00').split(':').map(Number);
@@ -56,8 +56,8 @@ function buildICS(reminders) {
   return `${lines.join('\r\n')}\r\n`;
 }
 
-export async function renderSettings(container) {
-  let settings = await getSettings();
+export function renderSettings(container) {
+  let settings = getSettings();
 
   function draw() {
     container.innerHTML = `
@@ -105,31 +105,12 @@ export async function renderSettings(container) {
         </section>
 
         <section class="card">
-          <h2 class="card-title">Backup</h2>
-          <p class="step-copy">Your log lives only in this browser. Export it regularly so you don't lose it.</p>
-          <p class="backup-status" id="backup-status">${settings.lastExportAt ? `Last export: ${esc(fmtDateTime(settings.lastExportAt))}` : 'No backup exported yet.'}</p>
-          <div class="button-row">
-            <button class="btn btn-secondary btn-small" id="export-btn" type="button">Export data (.json)</button>
-            <button class="btn btn-ghost btn-small" id="import-btn" type="button">Import backup</button>
-            <input type="file" id="import-file" accept="application/json,.json" hidden>
-          </div>
-          <p class="step-hint">Importing replaces everything currently on this device.</p>
-        </section>
-
-        <section class="card danger-zone">
-          <h2 class="card-title">Erase everything</h2>
-          <p class="step-copy">Deletes every entry, writing session, and setting from this device. There is no undo.</p>
-          <button class="btn btn-danger-ghost btn-small" id="erase-btn" type="button">Erase all data</button>
-        </section>
-
-        <section class="card">
           <h2 class="card-title">About</h2>
-          <p class="step-copy">Emotion Protocol walks you through the five-step loop — Stop, Locate, Name, Allow, Act — and keeps one line per run. It is a personal reflection tool, not therapy or a crisis service.</p>
-          <p class="safety-note">${esc(SAFETY_NOTE)}</p>
+          <p class="step-copy">Emotion Protocol walks you through the five-step loop — Stop, Locate, Name, Allow, Act — and ends with a screenshot-ready summary. It is a personal reflection tool.</p>
           <ul class="about-list">
             <li>No accounts, no analytics, no third-party requests.</li>
-            <li>Entries are stored in this browser with IndexedDB. Clearing site data or losing the device loses them — export backups.</li>
-            <li>Version 0.1.0</li>
+            <li>Check-ins and summaries are never saved. The only things kept on this device are your preferences: check-in times, replacement list, and custom words.</li>
+            <li>Version 0.2.0</li>
           </ul>
         </section>
       </section>`;
@@ -138,18 +119,12 @@ export async function renderSettings(container) {
   }
 
   function wire() {
-    // Check-in times
-    container.querySelector('#save-times-btn').addEventListener('click', async () => {
+    container.querySelector('#save-times-btn').addEventListener('click', () => {
       ['morning', 'midday', 'evening'].forEach((kind) => {
         const value = container.querySelector(`#time-${kind}`).value;
         if (value) settings.reminders[kind] = value;
       });
-      try {
-        await saveSettings(settings);
-        toast('Times saved.');
-      } catch {
-        toast('Could not save times.');
-      }
+      toast(saveSettings(settings) ? 'Times saved.' : 'Could not save times.');
     });
 
     container.querySelector('#ics-btn').addEventListener('click', () => {
@@ -157,24 +132,21 @@ export async function renderSettings(container) {
       toast('Calendar reminders downloaded.');
     });
 
-    // Replacement list: remove
     container.querySelectorAll('[data-remove-id]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const cat = btn.dataset.removeCat;
         const id = btn.dataset.removeId;
         settings.replacementList[cat] = (settings.replacementList[cat] || []).filter((item) => item.id !== id);
-        try {
-          await saveSettings(settings);
+        if (saveSettings(settings)) {
           draw();
           toast('Removed.');
-        } catch {
+        } else {
           toast('Could not save.');
         }
       });
     });
 
-    // Replacement list: add
-    const addItem = async (cat, input) => {
+    const addItem = (cat, input) => {
       const label = input.value.trim();
       if (!label) return;
       const list = settings.replacementList[cat] || [];
@@ -184,12 +156,8 @@ export async function renderSettings(container) {
         return;
       }
       settings.replacementList[cat] = [...list, { id: uid(), label }];
-      try {
-        await saveSettings(settings);
-        draw();
-      } catch {
-        toast('Could not save.');
-      }
+      if (saveSettings(settings)) draw();
+      else toast('Could not save.');
     };
 
     container.querySelectorAll('[data-add-cat]').forEach((input) => {
@@ -202,66 +170,6 @@ export async function renderSettings(container) {
           addItem(cat, input);
         }
       });
-    });
-
-    // Export
-    container.querySelector('#export-btn').addEventListener('click', async () => {
-      try {
-        const data = await exportAll();
-        settings.lastExportAt = nowISO();
-        await saveSettings(settings);
-        const stamp = new Date().toISOString().slice(0, 10);
-        downloadFile(
-          `emotion-protocol-backup-${stamp}.json`,
-          JSON.stringify({ ...data, settings }, null, 2),
-          'application/json'
-        );
-        const status = container.querySelector('#backup-status');
-        if (status) status.textContent = `Last export: ${fmtDateTime(settings.lastExportAt)}`;
-        toast('Backup downloaded.');
-      } catch (err) {
-        console.error(err);
-        toast('Could not export.');
-      }
-    });
-
-    // Import
-    const fileInput = container.querySelector('#import-file');
-    container.querySelector('#import-btn').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        if (!confirm('Import this backup? It will replace everything currently on this device.')) {
-          fileInput.value = '';
-          return;
-        }
-        const result = await importAll(data);
-        settings = await getSettings();
-        draw();
-        toast(`Backup imported: ${result.entries} entries, ${result.writing} writing sessions.`);
-      } catch (err) {
-        console.error(err);
-        alert(`Could not import that file: ${err?.message || 'Unknown error'}`);
-        fileInput.value = '';
-      }
-    });
-
-    // Erase
-    container.querySelector('#erase-btn').addEventListener('click', async () => {
-      if (!confirm('Erase all entries, writing, and settings from this device? This cannot be undone.')) return;
-      try {
-        await eraseAll();
-        try { localStorage.removeItem('ep_writing_draft'); } catch { /* ignore */ }
-        settings = await getSettings();
-        draw();
-        toast('All data erased.');
-      } catch (err) {
-        console.error(err);
-        toast('Could not erase data.');
-      }
     });
   }
 

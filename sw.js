@@ -1,7 +1,7 @@
 // Offline-first service worker for Emotion Protocol.
 // Bump CACHE_VERSION when core files change.
 
-const CACHE_VERSION = 'emotion-protocol-v1';
+const CACHE_VERSION = 'emotion-protocol-v2';
 
 const APP_SHELL = [
   './',
@@ -17,14 +17,11 @@ const APP_SHELL = [
   './js/content.js',
   './js/util.js',
   './js/timer.js',
-  './js/db.js',
   './js/store.js',
   './js/ui.js',
   './js/pwa.js',
   './js/views/home.js',
   './js/views/checkin.js',
-  './js/views/history.js',
-  './js/views/weekly.js',
   './js/views/settings.js',
 ];
 

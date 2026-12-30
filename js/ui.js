@@ -1,38 +1,17 @@
-// Small shared UI pieces: entry rows, labels, and the timer ring markup.
+// Small shared UI helpers: emotion labels and the timer ring markup.
 
-import { CORE_EMOTIONS, KIND_LABELS } from './content.js';
-import { esc, cap, fmtTime } from './util.js';
+import { CORE_EMOTIONS } from './content.js';
+import { esc, cap } from './util.js';
 
-export function emotionText(entry) {
-  const core = entry?.emotion?.core;
-  const found = CORE_EMOTIONS.find((e) => e.id === core);
-  if (found) {
-    return cap(found.label) + (entry.emotion.detail ? ` · ${cap(entry.emotion.detail)}` : '');
-  }
-  const desc = String(entry?.emotion?.description || '').trim();
-  if (desc) return desc.length > 46 ? `${desc.slice(0, 46).trimEnd()}…` : desc;
-  return 'Not named';
-}
-
-export function ratingText(entry) {
-  const before = typeof entry?.ratingBefore === 'number' ? entry.ratingBefore : '—';
-  const after = typeof entry?.ratingAfter === 'number' ? entry.ratingAfter : '—';
-  return `${before} → ${after}`;
-}
-
-export function entryRowHTML(entry) {
-  const source = String(entry.trigger || entry.action || '').trim();
-  const snippet = source ? (source.length > 32 ? `${source.slice(0, 32).trimEnd()}…` : source) : '';
-  const kind = KIND_LABELS[entry.kind] || 'Check-in';
-  return `<li>
-    <a class="entry-row" href="#/entry/${encodeURIComponent(entry.id)}">
-      <span class="entry-main">
-        <span class="entry-emotion">${esc(emotionText(entry))}</span>
-        <span class="entry-meta">${esc(fmtTime(entry.createdAt))} · ${esc(kind)}${snippet ? ` · ${esc(snippet)}` : ''}</span>
-      </span>
-      <span class="rating-pill" aria-label="Rating before to after">${esc(ratingText(entry))}</span>
-    </a>
-  </li>`;
+export function emotionDisplay(emotion) {
+  const coreObj = CORE_EMOTIONS.find((entry) => entry.id === emotion?.core);
+  return {
+    title: coreObj ? cap(coreObj.label) : 'Unnamed',
+    details: Array.isArray(emotion?.details)
+      ? emotion.details.filter((detail) => typeof detail === 'string').map(cap)
+      : [],
+    description: String(emotion?.description || '').trim(),
+  };
 }
 
 const RING_RADIUS = 54;

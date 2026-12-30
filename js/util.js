@@ -1,4 +1,4 @@
-// Shared helpers: escaping, dates, downloads, and a quiet chime.
+// Shared helpers: escaping, formatting, downloads, and a quiet chime.
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => (
@@ -20,65 +20,17 @@ export function nowISO() {
   return new Date().toISOString();
 }
 
-function pad2(n) {
-  return String(n).padStart(2, '0');
-}
-
-export function dateKey(d = new Date()) {
-  const date = d instanceof Date ? d : new Date(d);
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-}
-
-export function parseDay(key) {
-  const [y, m, d] = String(key).split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
-
-export function addDays(d, n) {
-  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
-export function startOfWeek(d = new Date()) {
-  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const offset = (x.getDay() + 6) % 7; // Monday = 0
-  x.setDate(x.getDate() - offset);
-  return x;
-}
-
-export function weekKey(d = new Date()) {
-  return dateKey(startOfWeek(d));
-}
-
-export function fmtTime(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
-export function fmtDateShort(d) {
-  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
 export function fmtDateTime(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return `${d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}, ${fmtTime(iso)}`;
-}
-
-export function dayHeading(key) {
-  if (key === dateKey()) return 'Today';
-  if (key === dateKey(addDays(new Date(), -1))) return 'Yesterday';
-  const d = parseDay(key);
-  const opts = { weekday: 'long', month: 'long', day: 'numeric' };
-  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString([], opts);
+  const date = d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return `${date} · ${time}`;
 }
 
 export function fmtDuration(totalSeconds) {
   const s = Math.max(0, Math.round(totalSeconds));
-  return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 let toastTimer = null;

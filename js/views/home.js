@@ -1,6 +1,5 @@
-import { getEntries, getSettings } from '../store.js';
+import { getSettings } from '../store.js';
 import { esc } from '../util.js';
-import { entryRowHTML } from '../ui.js';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -10,11 +9,9 @@ function greeting() {
   return 'Good evening';
 }
 
-export async function renderHome(container) {
-  const [entries, settings] = await Promise.all([getEntries(), getSettings()]);
-  const recent = entries.slice(0, 3);
-  const today = new Date();
-  const dateLine = today.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+export function renderHome(container) {
+  const settings = getSettings();
+  const dateLine = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 
   const tiles = [
     ['morning', 'Morning'],
@@ -49,17 +46,10 @@ export async function renderHome(container) {
         </div>
       </section>
 
-      <section class="recent" aria-label="Recent log entries">
-        <div class="section-head">
-          <h2 class="section-label">Recent</h2>
-          ${entries.length ? '<a class="text-link" href="#/history">Full log →</a>' : ''}
-        </div>
-        ${recent.length
-          ? `<ul class="entry-list">${recent.map(entryRowHTML).join('')}</ul>`
-          : `<div class="empty-card"><p>Your log will appear here after your first loop. One line per run.</p><a class="btn btn-primary btn-small empty-action" href="#/checkin/urge">Start your first check-in</a></div>`}
+      <section class="home-note" aria-label="About saving">
+        <p><strong>No logs are saved.</strong> Each loop ends with a summary to screenshot and keep wherever you like.</p>
+        <p>The urge passing is not the success condition.</p>
       </section>
-
-      <p class="quiet-note">The urge passing is not the success condition. The log is the evidence.</p>
     </section>`;
 
   return null;
