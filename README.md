@@ -48,7 +48,7 @@ Then open <http://localhost:4173>. (`serve.py` is a tiny wrapper around Python's
 
 ## Hosting
 
-The site is served by GitHub Pages from the `main` branch, repo root (with `.nojekyll`). All paths are relative, so it also works from any static host or subpath.
+The site is served by GitHub Pages from the `gh-pages` branch, which mirrors the static files on `main`. `.nojekyll` keeps the output purely static. All paths are relative, so it also works from any static host or subpath. After pushing changes to `main`, update the published copy with `git push origin main:gh-pages`.
 
 ## Project layout
 
