@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Emotion Protocol</title>
+  <meta name="description" content="A private, local-first daily loop for noticing and being with your emotions.">
+  <meta name="theme-color" content="#f4f0e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191b18" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Protocol">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/home" aria-label="Emotion Protocol — home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="16" r="11.5" stroke="currentColor" stroke-width="1.9"/>
+          <circle cx="16" cy="16" r="4.4" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-name">Emotion Protocol</span>
+    </a>
+    <span class="local-tag" title="Everything stays on this device">Local only</span>
+  </header>
+
+  <main id="main" class="app-main" tabindex="-1"></main>
+
+  <nav class="tabbar" id="tabbar" aria-label="Primary">
+    <a href="#/home" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19h11v-8.5"/><circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Today</span>
+    </a>
+    <a href="#/history" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 7h12M6 12h12M6 17h8"/>
+      </svg>
+      <span>Log</span>
+    </a>
+    <a href="#/weekly" data-tab="weekly">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>
+      </svg>
+      <span>Weekly</span>
+    </a>
+    <a href="#/settings" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h7M16 17h3"/>
+        <circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="14" cy="17" r="2"/>
+      </svg>
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">Emotion Protocol needs JavaScript enabled to run.</p>
+  </noscript>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
